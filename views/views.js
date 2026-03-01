@@ -198,24 +198,15 @@ var mcQuestion = {
             if (!confidence_rating) {
                 $('#error').css({"display": "block"});
             } else {
-                // Store the selected answer for use in next view (highlighting)
+                // Store the selected answer and MC data temporarily
                 exp.trial_info.main_trials[CT].selected_gender = selected_answer;
+                exp.trial_info.main_trials[CT].gender_answer = selected_answer;
+                exp.trial_info.main_trials[CT].confidence = parseInt(confidence_rating);
+                exp.trial_info.main_trials[CT].optionA = gender_options[0].value;
+                exp.trial_info.main_trials[CT].optionB = gender_options[1].value;
+                exp.trial_info.main_trials[CT].optionC = gender_options[2].value;
+                exp.trial_info.main_trials[CT].rt_mc = rt_mc_value;
                 
-                // Store MC response data
-                var trial_data = {
-                    trial_number: CT + 1,
-                    trial_id: current_text.id,
-                    component: "mc_question",
-                    text_description: current_text.text,
-                    gender_answer: selected_answer,
-                    confidence: parseInt(confidence_rating),
-                    optionA: gender_options[0].value,
-                    optionB: gender_options[1].value,
-                    optionC: gender_options[2].value,
-                    rt_mc: rt_mc_value
-                };
-                
-                exp.trial_data.push(trial_data);
                 exp.findNextView();
             }
         });
@@ -277,15 +268,17 @@ var highlightReasoning = {
             if(document.selection && !window.getSelection) {
                 // IE compatibility
             } else if (highlighting_activated) {
-                var range = st.getRangeAt(0); 
-                var newNode = document.createElement("span");
-                newNode.setAttribute("class", "selectedText");
-                range.surroundContents(newNode);
+                var range = st.getRangeAt(0);
+                var selectedText = range.toString().trim();
                 
-                var getTitle = newNode.innerHTML;
-                newNode.setAttribute("title", getTitle);
-
-                if(newNode.innerHTML.length > 0) {
+                if(selectedText.length > 0) {
+                    var newNode = document.createElement("span");
+                    newNode.setAttribute("class", "selectedText");
+                    range.surroundContents(newNode);
+                    
+                    var getTitle = newNode.innerHTML;
+                    newNode.setAttribute("title", getTitle);
+                    
                     highlighted_text.push(newNode.getAttribute("title"));
                     highlighted_text.push("||");
                 }
@@ -311,17 +304,11 @@ var highlightReasoning = {
             if (highlighted_text.length >= 1){
                 var rt_highlight1 = Date.now();
                 
-                var trial_data = {
-                    trial_number: CT + 1,
-                    trial_id: current_text.id,
-                    component: "highlight_reasoning",
-                    text_description: current_text.text,
-                    highlighted_reasoning: highlighted_text,
-                    text_with_highlights_reasoning: $("#textDescription")[0].outerHTML,
-                    rt_highlight_reasoning: (rt_highlight1 - startingTime) / 1000
-                };
+                // Store highlighting data temporarily
+                exp.trial_info.main_trials[CT].highlighted_reasoning = highlighted_text;
+                exp.trial_info.main_trials[CT].text_with_highlights_reasoning = $("#textDescription")[0].outerHTML;
+                exp.trial_info.main_trials[CT].rt_highlight_reasoning = (rt_highlight1 - startingTime) / 1000;
                 
-                exp.trial_data.push(trial_data);
                 exp.findNextView();
             } else {  
                 $("#error").css({"display": "block"});
@@ -377,15 +364,17 @@ var highlightConfusion = {
             if(document.selection && !window.getSelection) {
                 // IE compatibility
             } else if (highlighting_activated) {
-                var range = st.getRangeAt(0); 
-                var newNode = document.createElement("span");
-                newNode.setAttribute("class", "selectedText");
-                range.surroundContents(newNode);
+                var range = st.getRangeAt(0);
+                var selectedText = range.toString().trim();
                 
-                var getTitle = newNode.innerHTML;
-                newNode.setAttribute("title", getTitle);
-
-                if(newNode.innerHTML.length > 0) {
+                if(selectedText.length > 0) {
+                    var newNode = document.createElement("span");
+                    newNode.setAttribute("class", "selectedText");
+                    range.surroundContents(newNode);
+                    
+                    var getTitle = newNode.innerHTML;
+                    newNode.setAttribute("title", getTitle);
+                    
                     highlighted_text.push(newNode.getAttribute("title"));
                     highlighted_text.push("||");
                 }
@@ -411,11 +400,20 @@ var highlightConfusion = {
             // Allow skipping this one if no confusion
             var rt_highlight2 = Date.now();
             
+            // Combine all data from the three components into one row
             var trial_data = {
                 trial_number: CT + 1,
                 trial_id: current_text.id,
-                component: "highlight_confusion",
                 text_description: current_text.text,
+                gender_answer: current_text.gender_answer,
+                confidence: current_text.confidence,
+                optionA: current_text.optionA,
+                optionB: current_text.optionB,
+                optionC: current_text.optionC,
+                rt_mc: current_text.rt_mc,
+                highlighted_reasoning: current_text.highlighted_reasoning,
+                text_with_highlights_reasoning: current_text.text_with_highlights_reasoning,
+                rt_highlight_reasoning: current_text.rt_highlight_reasoning,
                 highlighted_confusion: highlighted_text,
                 text_with_highlights_confusion: $("#textDescription")[0].outerHTML,
                 rt_highlight_confusion: (rt_highlight2 - startingTime) / 1000
@@ -454,6 +452,8 @@ var postTest = {
             // records the post test info
             exp.global_data.HitCorrect = $("#HitCorrect").val();
             exp.global_data.age = $("#age").val();
+            exp.global_data.gender = $("#gender").val();
+            exp.global_data.other_gender = $("#other-gender").val();
             // exp.global_data.education = $("#education").val();
             exp.global_data.languages = $("#languages").val();
             exp.global_data.enjoyment = $("#enjoyment").val();

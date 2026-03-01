@@ -311,18 +311,25 @@ var createCSVForDownload = function(flattenedData) {
     var csvOutput = "";
 
     var t = flattenedData[0];
+    var keys = Object.keys(t).filter(function(key) {
+        return key !== 'text_with_highlights_reasoning' && key !== 'text_with_highlights_confusion';
+    });
 
-    for (var key in t) {
-        if (t.hasOwnProperty(key)) {
-            csvOutput += '"' + String(key) + '",';
+    for (var i = 0; i < keys.length; i++) {
+        csvOutput += '"' + String(keys[i]).replace(/"/g, '""') + '"';
+        if (i < keys.length - 1) {
+            csvOutput += ',';
         }
     }
     csvOutput += "\n";
     for (var i = 0; i < flattenedData.length; i++) {
         var currentTrial = flattenedData[i];
-        for (var k in t) {
-            if (currentTrial.hasOwnProperty(k)) {
-                csvOutput += '"' + String(currentTrial[k]) + '",';
+        for (var j = 0; j < keys.length; j++) {
+            if (currentTrial.hasOwnProperty(keys[j])) {
+                csvOutput += '"' + String(currentTrial[keys[j]]).replace(/"/g, '""') + '"';
+                if (j < keys.length - 1) {
+                    csvOutput += ',';
+                }
             }
         }
         csvOutput += "\n";
